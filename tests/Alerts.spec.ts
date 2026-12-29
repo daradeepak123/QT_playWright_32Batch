@@ -18,6 +18,11 @@ test('Handle JS Alert', async ({ page }) => {
   await expect(page.locator('#result'))
     .toHaveText('You successfully clicked an alert');
   await page.pause()
+
+
+  //added extra lines
+
+
 });
 
 
