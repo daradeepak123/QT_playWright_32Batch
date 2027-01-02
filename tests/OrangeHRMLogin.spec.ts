@@ -1,45 +1,35 @@
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
+import { LoginPage } from '../src/pages/LoginPage';
+import { DashBoardPage } from '../src/pages/DashBoardPage';
 
-const loginUrl = 'https://opensource-demo.orangehrmlive.com/web/index.php/auth/login';
-const username = 'Admin';
-const password = 'admin123';
+const loginUsername = 'Admin';
+const loginPassword = 'admin123';
 
 test.describe('OrangeHRM login', () => {
+  let loginPage: LoginPage;
+
   test.beforeEach(async ({ page }) => {
-    await page.goto(loginUrl);
+    loginPage = new LoginPage(page);
+    await loginPage.open();
   });
 
-  test('shows the login form and demo credentials', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
-    await expect(page.getByText('Username : Admin')).toBeVisible();
-    await expect(page.getByText('Password : admin123')).toBeVisible();
+  test('shows the login form and demo credentials', async () => {
+    await loginPage.verifyLoginForm();
   });
 
   test('logs in with valid credentials', async ({ page }) => {
-    await page.getByRole('textbox', { name: 'Username' }).fill(username);
-    await page.getByRole('textbox', { name: 'Password' }).fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    await expect(page).toHaveURL(/\/dashboard\/index$/);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await loginPage.login(loginUsername, loginPassword);
+    const dashboardPage = new DashBoardPage(page);
+    await dashboardPage.verifyDashboard();
   });
 
-  test('shows an error for invalid credentials', async ({ page }) => {
-    await page.getByRole('textbox', { name: 'Username' }).fill(username);
-    await page.getByRole('textbox', { name: 'Password' }).fill('wrong-password');
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    await expect(page.getByRole('alert')).toHaveText('Invalid credentials');
-    await expect(page).toHaveURL(loginUrl);
+  test('shows an error for invalid credentials', async () => {
+    await loginPage.login(loginUsername, 'wrong-password');
+    await loginPage.verifyInvalidCredentials();
   });
 
-  test('does not submit when required fields are empty', async ({ page }) => {
-    await page.getByRole('button', { name: 'Login' }).click();
-
-    await expect(page).toHaveURL(loginUrl);
-    await expect(page.getByRole('textbox', { name: 'Username' })).toBeEmpty();
-    await expect(page.getByRole('textbox', { name: 'Password' })).toBeEmpty();
+  test('does not submit when required fields are empty', async () => {
+    await loginPage.submitLogin();
+    await loginPage.verifyLoginFieldsAreEmpty();
   });
 });
